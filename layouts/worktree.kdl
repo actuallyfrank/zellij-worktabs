@@ -1,0 +1,13 @@
+// One worktree: nvim left, lazygit right, both in the worktree (the tab's --cwd).
+layout {
+    pane size=1 borderless=true {
+        plugin location="zellij:tab-bar"
+    }
+    pane split_direction="vertical" {
+        pane name="nvim" command="nvim" size="55%" focus=true
+        pane name="lazygit" command="lazygit"
+    }
+    pane size=2 borderless=true {
+        plugin location="zellij:status-bar"
+    }
+}

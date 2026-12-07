@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "zellij-worktabs",
+  "description": "Marketplace for zellij-worktabs: Zellij tabs for the worktrees Claude works in.",
+  "owner": {
+    "name": "Frank Hartman"
+  },
+  "plugins": [
+    {
+      "name": "zellij-worktabs",
+      "description": "Gives every git worktree a Claude session touches its own Zellij tab, with nvim and lazygit, opened without taking focus.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

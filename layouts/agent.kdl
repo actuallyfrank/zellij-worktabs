@@ -1,0 +1,14 @@
+// The Claude tab: Claude on top, a shell below for the cw-* commands.
+// Each worktree Claude touches gets a tab of its own (layouts/worktree.kdl).
+layout {
+    pane size=1 borderless=true {
+        plugin location="zellij:tab-bar"
+    }
+    pane split_direction="horizontal" {
+        pane name="claude" command="claude" focus=true
+        pane name="shell" size="20%"
+    }
+    pane size=2 borderless=true {
+        plugin location="zellij:status-bar"
+    }
+}

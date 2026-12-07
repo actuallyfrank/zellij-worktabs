@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Finishes a feature: removes every worktree called <name> across the workspace repos.
+# Stops before touching anything if one of them has uncommitted work.
+# A branch is deleted only when it is merged, empty, or its remote branch is gone.
+# Usage: cw-done [--yes] [name]     (default: this tab's feature name)
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+yes=0
+[ "$1" = "--yes" ] && { yes=1; shift; }
+
+name="$1"
+if [ -z "$name" ] && [ -n "$ZELLIJ_PANE_ID" ]; then
+  name=$(cw_feature_of_pane "$ZELLIJ_PANE_ID")
+fi
+[ -n "$name" ] || cw_die "usage: cw-done [--yes] <name>"
+
+workspace=$(cw_workspace_of "$PWD")
+worktrees=()
+while read -r wt; do [ -n "$wt" ] && worktrees+=("$wt"); done < <(cw_worktrees_named "$name" "$workspace")
+[ "${#worktrees[@]}" -gt 0 ] || cw_die "no worktree called '$name' in $workspace"
+
+dirty=0
+for wt in "${worktrees[@]}"; do
+  if cw_is_dirty "$wt"; then
+    echo "$(basename "${wt%/.claude/worktrees/*}"): uncommitted changes"
+    git -C "$wt" status --short | sed 's/^/    /'
+    dirty=1
+  fi
+done
+[ "$dirty" = 0 ] || cw_die "stopped, nothing removed. Commit or discard first."
+
+repos=() branches=() states=()
+for wt in "${worktrees[@]}"; do
+  repo="${wt%/.claude/worktrees/*}"
+  cw_fetch "$repo" || echo "$(basename "$repo"): fetch failed, using local state" >&2
+  branch=$(cw_branch_of "$wt")
+  state=$(cw_branch_state "$repo" "$branch")
+  repos+=("$repo") branches+=("$branch") states+=("$state")
+done
+
+echo "Worktrees called '$name':"
+for i in "${!worktrees[@]}"; do
+  case "${states[$i]}" in
+    open) action="remove worktree, keep branch (not merged)" ;;
+    *)    action="remove worktree and branch (${states[$i]})" ;;
+  esac
+  printf '  %-28s %-40s %s\n' "$(basename "${repos[$i]}")" "${branches[$i]:-(detached)}" "$action"
+done
+
+[ "$yes" = 1 ] || cw_confirm "Go ahead?" || { echo "Nothing removed."; exit 0; }
+
+for i in "${!worktrees[@]}"; do
+  cw_close_tab "${repos[$i]}" "$name"
+  if cw_remove_worktree "${repos[$i]}" "${worktrees[$i]}" "${branches[$i]}" "${states[$i]}"; then
+    echo "- $(basename "${repos[$i]}"):$name"
+  else
+    echo "! $(basename "${repos[$i]}"):$name could not be removed" >&2
+  fi
+done
+echo "If Claude in this tab was working in these worktrees, start a new session."

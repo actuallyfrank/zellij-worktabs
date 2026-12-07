@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Lists every worktree under <repo>/.claude/worktrees in the workspace (see cw_workspace_of) and
+# offers to remove the finished ones: clean, and merged, empty, or with a deleted remote branch.
+# Usage: cw-prune [--dry-run] [--no-fetch] [--yes]
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+dry=0 fetch=1 yes=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run)  dry=1 ;;
+    --no-fetch) fetch=0 ;;
+    --yes)      yes=1 ;;
+    *) cw_die "usage: cw-prune [--dry-run] [--no-fetch] [--yes]" ;;
+  esac
+done
+
+workspace=$(cw_workspace_of "$PWD")
+echo "Workspace: $workspace"
+repos=() wts=() names=() branches=() states=()
+for repo in "$workspace"/*/; do
+  repo="${repo%/}"
+  [ -d "$repo/.claude/worktrees" ] && [ -e "$repo/.git" ] || continue
+  if [ "$fetch" = 1 ]; then
+    cw_fetch "$repo" || echo "$(basename "$repo"): fetch failed, using local state" >&2
+  fi
+  for wt in "$repo"/.claude/worktrees/*/; do
+    wt="${wt%/}"
+    [ -e "$wt/.git" ] || continue
+    branch=$(cw_branch_of "$wt")
+    if cw_is_dirty "$wt"; then state=dirty; else state=$(cw_branch_state "$repo" "$branch"); fi
+    repos+=("$repo") wts+=("$wt") names+=("$(basename "$wt")") branches+=("$branch") states+=("$state")
+  done
+done
+
+[ "${#wts[@]}" -gt 0 ] || { echo "No worktrees found."; exit 0; }
+
+remove=()
+printf '%-28s %-56s %s\n' REPO WORKTREE STATE
+for i in "${!wts[@]}"; do
+  case "${states[$i]}" in
+    merged|empty|gone) mark="remove"; remove+=("$i") ;;
+    *)                 mark="keep" ;;
+  esac
+  printf '%-28s %-56s %-7s %s\n' "$(basename "${repos[$i]}")" "${names[$i]}" "${states[$i]}" "$mark"
+done
+echo
+echo "${#remove[@]} of ${#wts[@]} can go. dirty = uncommitted work, open = branch not merged."
+
+[ "${#remove[@]}" -gt 0 ] || exit 0
+[ "$dry" = 0 ] || exit 0
+[ "$yes" = 1 ] || cw_confirm "Remove these ${#remove[@]} worktrees?" || { echo "Nothing removed."; exit 0; }
+
+for i in "${remove[@]}"; do
+  cw_close_tab "${repos[$i]}" "${names[$i]}"
+  if cw_remove_worktree "${repos[$i]}" "${wts[$i]}" "${branches[$i]}" "${states[$i]}"; then
+    echo "- $(basename "${repos[$i]}"):${names[$i]}"
+  else
+    echo "! $(basename "${repos[$i]}"):${names[$i]} could not be removed" >&2
+  fi
+done

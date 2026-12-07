@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Opens a tab for every worktree called <name> (default: this tab's feature name) in any
+# workspace repo that has none yet. The manual fallback for worktrees the hook did not see.
+# Usage: cw-sync [name]
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[ -n "$ZELLIJ_PANE_ID" ] || cw_die "run this inside a Zellij pane"
+
+name="${1:-$(cw_feature_of_pane "$ZELLIJ_PANE_ID")}"
+if [ -z "$name" ]; then
+  cw_die "no feature name: pass one, or name this tab first"
+fi
+
+workspace=$(cw_workspace_of "$PWD")
+found=0
+while read -r wt; do
+  [ -n "$wt" ] || continue
+  repo="${wt%/.claude/worktrees/*}"
+  cw_ensure_worktree "$ZELLIJ_PANE_ID" "$repo" "$name" && echo "+ $(basename "$repo"):$name"
+  found=1
+done < <(cw_worktrees_named "$name" "$workspace")
+
+[ "$found" = 1 ] || cw_die "no worktree called '$name' in $workspace"
