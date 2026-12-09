@@ -6,18 +6,20 @@
 ## Requirements
 
 ### Requirement: Link commands
-`install.sh` SHALL symlink each file in `bin/` into `CW_BIN_DIR` (default `~/.local/bin`), creating it if needed, and SHALL remove dangling `cw-*` links there that point into a `zellij-worktabs/bin/` or `zellij-agent/bin/` folder. It SHALL print a note when that directory is not on `PATH`.
+`install.sh` SHALL symlink the built `worktabs` binary and each legacy shim in `bin/` into `WORKTABS_BIN_DIR` (default `~/.local/bin`), creating the directory if needed. It SHALL remove dangling `worktabs` or `cw-*` links there that point into a `zellij-worktabs/` or `zellij-agent/` folder. It SHALL print a note when that directory is not on the PATH.
 
 #### Scenario: Fresh install
 - **WHEN** `install.sh` runs for the first time
-- **THEN** `cw-tab`, `cw-sync`, `cw-done` and `cw-prune` are linked into `~/.local/bin`
+- **THEN** `worktabs`, `cw-tab`, `cw-sync`, `cw-done` and `cw-prune` are linked into `~/.local/bin`
 
 #### Scenario: Command removed from the repo
 - **WHEN** a linked `cw-*` command no longer exists in `bin/`
 - **THEN** its dangling link is removed
 
 ### Requirement: Install the plugin in place
-`install.sh` SHALL add this repo as a user-scope Claude Code marketplace by its local path and install `zellij-worktabs@zellij-worktabs` at user scope, so edits to `hooks/` and `lib/` take effect on the next hook call. Before adding, it SHALL uninstall and remove a marketplace registered under the old name `zellij-agent`, or under `zellij-worktabs` from a different path.
+`install.sh` SHALL add this repo as a user-scope Claude Code marketplace, by its local path. It SHALL install `zellij-worktabs@zellij-worktabs` at user scope. Before adding the marketplace, it SHALL uninstall and remove any marketplace registered under the old name `zellij-agent` or under `zellij-worktabs`. It SHALL do this without `jq`.
+
+The hook launcher SHALL run the `worktabs` binary found on the PATH, falling back to the one built in the repo. When neither exists, it SHALL exit 0.
 
 #### Scenario: Repo moved
 - **WHEN** the repo moved and `install.sh` runs again
@@ -27,9 +29,35 @@
 - **WHEN** `install.sh` runs again without changes
 - **THEN** the install ends in the same state
 
+#### Scenario: Binary missing
+- **WHEN** the plugin is installed but `worktabs` was never built and is not on the PATH
+- **THEN** the hook exits 0 and Claude is not blocked
+
 ### Requirement: Platform requirements
-The system SHALL require `zellij` 0.46 or later (for `new-tab --no-focus`), `jq`, `nvim`, `lazygit`, `git` and Claude Code, on macOS or Linux.
+The system SHALL run on macOS or Linux and SHALL require:
+- `zellij` 0.46 or later, for `new-tab --no-focus`;
+- `git` 2.38 or later, for `merge-tree --write-tree`;
+- `nvim` and `lazygit`;
+- Claude Code;
+- a Rust toolchain, to build from source.
+
+It SHALL NOT require `jq`.
 
 #### Scenario: Supported environment
 - **WHEN** those tools are installed on macOS or Linux
 - **THEN** all commands and the hook work
+
+#### Scenario: No jq
+- **WHEN** `jq` is not installed
+- **THEN** install, every command and the hook still work
+
+### Requirement: Build the binary
+`install.sh` SHALL build `worktabs` in release mode from this repo before linking anything. If the build fails, or no Rust toolchain (`cargo`) is found, it SHALL stop with a message and change nothing in `WORKTABS_BIN_DIR` or the Claude plugin setup.
+
+#### Scenario: No Rust toolchain
+- **WHEN** `cargo` is not on the PATH and `install.sh` runs
+- **THEN** it exits non-zero saying a Rust toolchain is needed, and nothing is linked or installed
+
+#### Scenario: Rebuild on re-run
+- **WHEN** the source changed and `install.sh` runs again
+- **THEN** the linked `worktabs` is the newly built binary
