@@ -1,13 +1,3 @@
-#!/usr/bin/env bash
-# Opens the Claude tab (Claude + a shell for the cw-* commands) in the current directory.
-# Inside Zellij: a new tab. Outside: a new Zellij session.
-# Usage: cw-tab [tab-name]
-source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
-
-layout="$CW_HOME/layouts/agent.kdl"
-
-if [ -n "$ZELLIJ_SESSION_NAME" ]; then
-  exec zellij action new-tab --layout "$layout" --cwd "$PWD" ${1:+--name "$1"}
-fi
-
-exec zellij --layout "$layout"
+#!/bin/sh
+# Legacy name, kept for one release: use `worktabs tab`.
+exec worktabs tab "$@"

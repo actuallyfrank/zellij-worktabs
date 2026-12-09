@@ -1,0 +1,1 @@
+{"session_id":"s1","cwd":"/w/repo-a/.claude/worktrees/feat-x/src","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"ls","description":"List files"},"tool_response":{"stdout":"main.rs\n","stderr":"","interrupted":false,"isImage":false}}

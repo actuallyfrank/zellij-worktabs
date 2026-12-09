@@ -1,0 +1,1 @@
+{"session_id":"s1","transcript_path":"/h/.claude/projects/p/s1.jsonl","cwd":"/w/repo-a/.claude/worktrees/feat-x","permission_mode":"default","hook_event_name":"PostToolUse","tool_name":"EnterWorktree","tool_input":{"name":"feat-x"},"tool_response":{"worktreePath":"/w/repo-a/.claude/worktrees/feat-x","worktreeBranch":"feat-x","message":"Created worktree"}}

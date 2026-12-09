@@ -1,6 +1,6 @@
 {
   "name": "zellij-worktabs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Gives every git worktree a Claude session touches (<repo>/.claude/worktrees/<name>) its own Zellij tab, named <repo>:<name>, with nvim and lazygit opened in the worktree and without taking focus.",
   "author": {
     "name": "Frank Hartman"
@@ -12,7 +12,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/cw-track.sh\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/worktabs-hook.sh\"",
             "timeout": 10
           }
         ]

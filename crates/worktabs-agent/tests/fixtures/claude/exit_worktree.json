@@ -1,0 +1,1 @@
+{"session_id":"s1","cwd":"/w/repo-a","hook_event_name":"PostToolUse","tool_name":"ExitWorktree","tool_input":{"action":"remove"},"tool_response":"Exited worktree"}

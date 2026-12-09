@@ -1,0 +1,30 @@
+[package]
+name = "worktabs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Zellij tabs for the git worktrees an agent works in"
+
+[[bin]]
+name = "worktabs"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+libc.workspace = true
+serde_json.workspace = true
+worktabs-agent.workspace = true
+worktabs-core.workspace = true
+worktabs-git.workspace = true
+worktabs-zellij.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+libc.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
